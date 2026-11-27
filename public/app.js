@@ -62,8 +62,6 @@ function lock() { S = null; editing = null; clearTimeout(idle); $('#dlg').open &
 function touch() { clearTimeout(idle); if (S) idle = setTimeout(lock, IDLE_MS); }
 ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => addEventListener(ev, touch, { passive: true }));
 $('#lock').onclick = lock;
-$('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} };
 
 async function save() {
   const r = await api('/api/vault', { method: 'PUT', body: JSON.stringify({ rev: S.rev, blob: await seal(S.key, S.vault) }) });
@@ -78,7 +76,6 @@ function render() {
   E.forEach(e => { const c = e.category || 'Uncategorized'; cats[c] = (cats[c] || 0) + 1; });
   const nav = $('#cats'); nav.replaceChildren(...['All', ...Object.keys(cats).sort()].map(c =>
     h('button', { class: S.cat === c ? 'on' : '', onclick: () => { S.cat = c; render(); } }, c, h('span', { class: 'muted' }, String(c === 'All' ? E.length : cats[c])))));
-  $('#catlist').replaceChildren(...Object.keys(cats).map(c => h('option', { value: c })));
   const q = S.q.toLowerCase();
   const rows = E.filter(e => (S.cat === 'All' || (e.category || 'Uncategorized') === S.cat) &&
     (!q || [e.title, e.username, e.url, e.notes, e.category].some(v => (v || '').toLowerCase().includes(q)))).sort((a, b) => a.title.localeCompare(b.title));
@@ -98,9 +95,20 @@ $('#q').oninput = ev => { S.q = ev.target.value; render(); };
 $('#add').onclick = () => edit(null);
 function edit(e) {
   editing = e; $('#dtitle').textContent = e ? 'Edit entry' : 'New entry'; $('#del').hidden = !e;
-  [['title', 'title'], ['user', 'username'], ['pass', 'password'], ['url', 'url'], ['cat', 'category'], ['notes', 'notes']].forEach(([f, k]) => $('#f_' + f).value = e?.[k] || '');
-  $('#f_pass').type = 'password'; $('#eye').textContent = 'Show'; $('#dlg').showModal();
+  [['title', 'title'], ['user', 'username'], ['pass', 'password'], ['url', 'url'], ['notes', 'notes']].forEach(([f, k]) => $('#f_' + f).value = e?.[k] || '');
+  fillCats(e?.category || ''); $('#f_pass').type = 'password'; $('#eye').textContent = 'Show'; $('#dlg').showModal();
 }
+// Category dropdown: existing categories, "None", or create a new one.
+function fillCats(cur) {
+  const names = [...new Set(S.vault.entries.map(x => x.category).filter(Boolean))].sort(), sel = $('#f_catsel');
+  const opts = [...(names.length ? [h('option', { value: '' }, 'No category')] : []), ...names.map(c => h('option', { value: c }, c)), h('option', { value: NEWCAT }, '+ New category\u2026')];
+  sel.replaceChildren(...opts);
+  sel.value = names.length === 0 ? NEWCAT : names.includes(cur) ? cur : '';
+  $('#f_cat').value = ''; syncCat();
+}
+const NEWCAT = '__new__';
+const syncCat = () => { const n = $('#f_catsel').value === NEWCAT; $('#f_cat').hidden = !n; $('#f_cat').required = n; };
+$('#f_catsel').onchange = () => { syncCat(); if (!$('#f_cat').hidden) $('#f_cat').focus(); };
 $('#eye').onclick = () => { const p = $('#f_pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
 $('#cancel').onclick = () => $('#dlg').close();
 $('#gen').onclick = () => { const cs = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_=+', lim = 256 - 256 % cs.length; let o = '';
@@ -108,7 +116,7 @@ $('#gen').onclick = () => { const cs = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQR
   $('#f_pass').value = o; $('#f_pass').type = 'text'; $('#eye').textContent = 'Hide'; };
 $('#form').addEventListener('submit', async ev => {
   ev.preventDefault(); const v = f => $('#f_' + f).value.trim();
-  const rec = { id: editing?.id || crypto.randomUUID(), title: v('title'), username: v('user'), password: $('#f_pass').value, url: v('url'), category: v('cat'), notes: $('#f_notes').value, updated: Date.now() };
+  const rec = { id: editing?.id || crypto.randomUUID(), title: v('title'), username: v('user'), password: $('#f_pass').value, url: v('url'), category: $('#f_catsel').value === NEWCAT ? v('cat') : $('#f_catsel').value, notes: $('#f_notes').value, updated: Date.now() };
   const prev = structuredClone(S.vault);
   editing ? Object.assign(editing, rec) : S.vault.entries.push(rec);
   if (!(await save()) && S) S.vault = prev; $('#dlg').close(); if (S) render();
