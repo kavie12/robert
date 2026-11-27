@@ -8,7 +8,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--acc);outline-off
 button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);padding:9px 14px;background:transparent;color:var(--fg)}
 button.primary{background:var(--acc);color:var(--accfg);border-color:var(--acc);font-weight:600}.danger{color:var(--bad);border-color:var(--bad)}
 .ghost:hover,nav button:hover{background:var(--line)}.muted{color:var(--mut);margin:0}.err{color:var(--bad);margin:0;min-height:1em}
-main{display:grid;grid-template-columns:220px 1fr;min-height:100vh}aside{border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px}
+main{display:grid;grid-template-columns:220px 1fr;min-height:100vh;align-items:start}aside{border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
 nav{display:grid;gap:2px}nav button{border:0;text-align:left;display:flex;justify-content:space-between}nav button.on{background:var(--line);font-weight:600}
 .grow{flex:1}.main{padding:20px;max-width:860px;width:100%}header{display:flex;gap:10px;margin-bottom:16px}
 .item{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--line);background:var(--panel);border-radius:11px;margin-bottom:8px}
@@ -17,4 +17,5 @@ nav{display:grid;gap:2px}nav button{border:0;text-align:left;display:flex;justif
 .tag{font-size:11px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:0 8px;margin-left:8px}
 dialog{width:min(480px,94vw);color:var(--fg)}dialog::backdrop{background:#0006}form label{display:grid;gap:4px;margin-top:10px;color:var(--mut);font-size:13px}
 .row{display:flex;gap:8px;align-items:center}.end{margin-top:16px}.empty{color:var(--mut);text-align:center;padding:40px}
-@media(max-width:700px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);flex-flow:row wrap}nav{display:flex;flex-wrap:wrap}.grow{display:none}}
+@media(max-width:700px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);flex-flow:row wrap;position:static;height:auto}nav{display:flex;flex-wrap:wrap}.grow{display:none}}
+.logo{width:48px;height:48px;display:block}.logo.sm{width:28px;height:28px}.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}.brand h2{margin:0;font-size:15px;color:var(--fg);text-transform:none;letter-spacing:0}
