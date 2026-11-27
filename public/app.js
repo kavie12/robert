@@ -101,13 +101,13 @@ function edit(e) {
 // Category dropdown: existing categories, "None", or create a new one.
 function fillCats(cur) {
   const names = [...new Set(S.vault.entries.map(x => x.category).filter(Boolean))].sort(), sel = $('#f_catsel');
-  const opts = [...(names.length ? [h('option', { value: '' }, 'No category')] : []), ...names.map(c => h('option', { value: c }, c)), h('option', { value: NEWCAT }, '+ New category\u2026')];
+  const opts = [h('option', { value: '' }, 'No category'), ...names.map(c => h('option', { value: c }, c)), h('option', { value: NEWCAT }, '+ New category\u2026')];
   sel.replaceChildren(...opts);
-  sel.value = names.length === 0 ? NEWCAT : names.includes(cur) ? cur : '';
+  sel.value = names.includes(cur) ? cur : ''; // category is optional: defaults to none
   $('#f_cat').value = ''; syncCat();
 }
 const NEWCAT = '__new__';
-const syncCat = () => { const n = $('#f_catsel').value === NEWCAT; $('#f_cat').hidden = !n; $('#f_cat').required = n; };
+const syncCat = () => { $('#f_cat').hidden = $('#f_catsel').value !== NEWCAT; };
 $('#f_catsel').onchange = () => { syncCat(); if (!$('#f_cat').hidden) $('#f_cat').focus(); };
 $('#eye').onclick = () => { const p = $('#f_pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
 $('#cancel').onclick = () => $('#dlg').close();

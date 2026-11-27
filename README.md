@@ -6,7 +6,7 @@ A minimal, single-user, zero-knowledge password manager that runs on Cloudflare 
 
 ## Features
 - Store, search (title, username, URL, notes, category) and categorize entries
-- Category dropdown in the entry form: pick an existing category or create a new one
+- Optional category in the entry form: pick an existing one, create a new one, or leave it empty
 - Every password is **masked by default**; reveal/copy are explicit actions (clipboard auto-clears after 20 s)
 - Clean, minimal light theme
 - Cryptographically secure password generator
