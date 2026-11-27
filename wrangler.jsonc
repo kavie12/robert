@@ -4,6 +4,7 @@
   "main": "src/index.js",
   "compatibility_date": "2026-01-01",
   "assets": { "directory": "./public", "run_worker_first": ["/api/*"] },
-  // No id: Wrangler auto-provisions this KV namespace on first deploy.
-  "kv_namespaces": [{ "binding": "VAULT" }]
+  // One strongly-consistent Durable Object holds the encrypted vault (replaces eventually-consistent KV).
+  "durable_objects": { "bindings": [{ "name": "VAULT", "class_name": "Vault" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Vault"] }]
 }

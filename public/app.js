@@ -49,7 +49,7 @@ $('#authForm').addEventListener('submit', async e => {
     const d = await derive(pw, unb64(meta.salt), meta.iter);
     S = { key: d.key, auth: d.auth, rev: 0, vault: { entries: [] }, cat: 'All', q: '' };
     const r = await api('/api/vault');
-    if (!r.ok) { S = null; throw new Error(r.status === 429 ? 'Too many attempts. Try again in 15 minutes.' : 'Invalid master password'); }
+    if (!r.ok) { S = null; throw new Error({ 401: 'Invalid master password', 429: 'Too many attempts. Try again in 15 minutes.' }[r.status] || `Server error (${r.status}) - this is not a password problem.`); }
     const j = await r.json(); S.rev = j.rev;
     try { S.vault = await open(S.key, j.blob); } catch { S = null; throw new Error('Vault could not be decrypted'); }
     ['#pw', '#pw2', '#tok'].forEach(s => $(s).value = '');
