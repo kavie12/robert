@@ -1,0 +1,118 @@
+// All crypto happens in the browser. The server never receives the master password or any plaintext.
+const $ = s => document.querySelector(s);
+const h = (t, a = {}, ...c) => { const e = document.createElement(t);
+  for (const [k, v] of Object.entries(a)) k.startsWith('on') ? e.addEventListener(k.slice(2), v) : k === 'class' ? e.className = v : e.setAttribute(k, v);
+  e.append(...c); return e; };
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = u => { let s = ''; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = u => [...u].map(x => x.toString(16).padStart(2, '0')).join('');
+const ITER = 600000, IDLE_MS = 5 * 60e3, CLIP_MS = 20e3;
+let S = null, idle, editing = null, meta = null;
+
+async function derive(pw, salt, iter) {
+  const km = await crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, km, 512));
+  const key = await crypto.subtle.importKey('raw', bits.slice(0, 32), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return { key, auth: hex(bits.slice(32)) }; // first half encrypts, second half authenticates
+}
+async function seal(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, te.encode(JSON.stringify(obj))));
+  const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return b64(out);
+}
+async function open(key, blob) {
+  const u = unb64(blob);
+  return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u.slice(0, 12) }, key, u.slice(12))));
+}
+const api = (p, o = {}) => fetch(p, { ...o, headers: { 'content-type': 'application/json', ...(S?.auth ? { authorization: 'Bearer ' + S.auth } : {}), ...o.headers } });
+
+async function boot() {
+  const r = await (await fetch('/api/status')).json(); meta = r;
+  const setup = !r.initialized;
+  $('#pw2').hidden = $('#tok').hidden = !setup; $('#pw2').required = $('#tok').required = setup;
+  $('#authBtn').textContent = setup ? 'Create vault' : 'Unlock';
+  $('#authMsg').textContent = setup ? 'First run: choose a strong master password (12+ chars). It cannot be recovered.' : 'Enter your master password.';
+}
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault(); $('#err').textContent = ''; $('#authBtn').disabled = true;
+  try {
+    const pw = $('#pw').value;
+    if (!meta.initialized) {
+      if (pw !== $('#pw2').value) throw new Error('Passwords do not match');
+      const salt = crypto.getRandomValues(new Uint8Array(16)), d = await derive(pw, salt, ITER);
+      const r = await fetch('/api/setup', { method: 'POST', headers: { 'content-type': 'application/json', 'x-setup-token': $('#tok').value },
+        body: JSON.stringify({ salt: b64(salt), iter: ITER, authKey: d.auth, blob: await seal(d.key, { entries: [] }) }) });
+      if (!r.ok) throw new Error((await r.json()).error || 'Setup failed');
+      meta = { initialized: true, salt: b64(salt), iter: ITER };
+    }
+    const d = await derive(pw, unb64(meta.salt), meta.iter);
+    S = { key: d.key, auth: d.auth, rev: 0, vault: { entries: [] }, cat: 'All', q: '' };
+    const r = await api('/api/vault');
+    if (!r.ok) { S = null; throw new Error(r.status === 429 ? 'Too many attempts. Try again in 15 minutes.' : 'Invalid master password'); }
+    const j = await r.json(); S.rev = j.rev;
+    try { S.vault = await open(S.key, j.blob); } catch { S = null; throw new Error('Vault could not be decrypted'); }
+    ['#pw', '#pw2', '#tok'].forEach(s => $(s).value = '');
+    $('#auth').hidden = true; $('#app').hidden = false; render(); touch();
+  } catch (x) { $('#err').textContent = x.message; } finally { $('#authBtn').disabled = false; }
+});
+
+function lock() { S = null; editing = null; clearTimeout(idle); $('#dlg').open && $('#dlg').close();
+  $('#list').replaceChildren(); $('#app').hidden = true; $('#auth').hidden = false; boot(); }
+function touch() { clearTimeout(idle); if (S) idle = setTimeout(lock, IDLE_MS); }
+['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => addEventListener(ev, touch, { passive: true }));
+$('#lock').onclick = lock;
+$('#theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} };
+
+async function save() {
+  const r = await api('/api/vault', { method: 'PUT', body: JSON.stringify({ rev: S.rev, blob: await seal(S.key, S.vault) }) });
+  if (r.status === 409) { alert('Vault changed elsewhere. Please unlock again.'); lock(); return false; }
+  if (!r.ok) { alert('Save failed'); return false; }
+  S.rev = (await r.json()).rev; return true;
+}
+async function copy(t) { await navigator.clipboard.writeText(t); setTimeout(() => navigator.clipboard.writeText('').catch(() => {}), CLIP_MS); }
+
+function render() {
+  const E = S.vault.entries, cats = {};
+  E.forEach(e => { const c = e.category || 'Uncategorized'; cats[c] = (cats[c] || 0) + 1; });
+  const nav = $('#cats'); nav.replaceChildren(...['All', ...Object.keys(cats).sort()].map(c =>
+    h('button', { class: S.cat === c ? 'on' : '', onclick: () => { S.cat = c; render(); } }, c, h('span', { class: 'muted' }, String(c === 'All' ? E.length : cats[c])))));
+  $('#catlist').replaceChildren(...Object.keys(cats).map(c => h('option', { value: c })));
+  const q = S.q.toLowerCase();
+  const rows = E.filter(e => (S.cat === 'All' || (e.category || 'Uncategorized') === S.cat) &&
+    (!q || [e.title, e.username, e.url, e.notes, e.category].some(v => (v || '').toLowerCase().includes(q)))).sort((a, b) => a.title.localeCompare(b.title));
+  $('#list').replaceChildren(...(rows.length ? rows.map(item) : [h('div', { class: 'empty' }, E.length ? 'No matches.' : 'Your vault is empty. Add your first entry.')]));
+}
+function item(e) {
+  const pw = h('span', { class: 'pw' }, '••••••••••••'); let shown = false;
+  return h('div', { class: 'item' },
+    h('div', {}, h('b', {}, e.title), e.category ? h('span', { class: 'tag' }, e.category) : ''),
+    h('div', { class: 'sub' }, e.username || '—', ' · ', pw),
+    h('div', { class: 'acts' },
+      h('button', { onclick: ev => { shown = !shown; pw.textContent = shown ? e.password : '••••••••••••'; ev.target.textContent = shown ? 'Hide' : 'Show'; } }, 'Show'),
+      h('button', { onclick: ev => { copy(e.password); ev.target.textContent = 'Copied'; setTimeout(() => ev.target.textContent = 'Copy', 1500); } }, 'Copy'),
+      h('button', { onclick: () => edit(e) }, 'Edit')));
+}
+$('#q').oninput = ev => { S.q = ev.target.value; render(); };
+$('#add').onclick = () => edit(null);
+function edit(e) {
+  editing = e; $('#dtitle').textContent = e ? 'Edit entry' : 'New entry'; $('#del').hidden = !e;
+  [['title', 'title'], ['user', 'username'], ['pass', 'password'], ['url', 'url'], ['cat', 'category'], ['notes', 'notes']].forEach(([f, k]) => $('#f_' + f).value = e?.[k] || '');
+  $('#f_pass').type = 'password'; $('#eye').textContent = 'Show'; $('#dlg').showModal();
+}
+$('#eye').onclick = () => { const p = $('#f_pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
+$('#cancel').onclick = () => $('#dlg').close();
+$('#gen').onclick = () => { const cs = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_=+', lim = 256 - 256 % cs.length; let o = '';
+  while (o.length < 24) for (const x of crypto.getRandomValues(new Uint8Array(32))) if (x < lim && o.length < 24) o += cs[x % cs.length];
+  $('#f_pass').value = o; $('#f_pass').type = 'text'; $('#eye').textContent = 'Hide'; };
+$('#form').addEventListener('submit', async ev => {
+  ev.preventDefault(); const v = f => $('#f_' + f).value.trim();
+  const rec = { id: editing?.id || crypto.randomUUID(), title: v('title'), username: v('user'), password: $('#f_pass').value, url: v('url'), category: v('cat'), notes: $('#f_notes').value, updated: Date.now() };
+  const prev = structuredClone(S.vault);
+  editing ? Object.assign(editing, rec) : S.vault.entries.push(rec);
+  if (!(await save()) && S) S.vault = prev; $('#dlg').close(); if (S) render();
+});
+$('#del').onclick = async () => { if (!confirm('Delete this entry permanently?')) return; const prev = structuredClone(S.vault);
+  S.vault.entries = S.vault.entries.filter(e => e.id !== editing.id); if (!(await save()) && S) S.vault = prev; $('#dlg').close(); if (S) render(); };
+boot();

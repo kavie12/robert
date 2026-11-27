@@ -1,0 +1,3 @@
+{ "name": "robert-vault", "private": true, "version": "1.0.0",
+  "scripts": { "dev": "wrangler dev", "deploy": "wrangler deploy" },
+  "devDependencies": { "wrangler": "^4.45.0" } }
