@@ -1,100 +1,29 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="robots" content="noindex" />
-    <title>Robert - Secure Password Manager</title>
-    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-    <link rel="stylesheet" href="/style.css" />
-  </head>
-  <body>
-    <section id="auth" class="center">
-      <form id="authForm" class="card" autocomplete="off">
-        <img src="/logo.svg" alt="" class="logo" />
-        <h1>Robert</h1>
-        <p id="authMsg" class="muted"></p>
-        <input
-          id="pw"
-          type="password"
-          placeholder="Master password"
-          autocomplete="current-password"
-          required
-          minlength="12"
-        />
-        <input
-          id="pw2"
-          type="password"
-          placeholder="Confirm master password"
-          hidden
-          autocomplete="new-password"
-        />
-        <input
-          id="tok"
-          type="password"
-          placeholder="Setup token"
-          hidden
-          autocomplete="off"
-        />
-        <button class="primary" id="authBtn">Unlock</button>
-        <p id="err" class="err"></p>
-      </form>
-    </section>
-    <main id="app" hidden>
-      <aside>
-        <div class="brand">
-          <img src="/logo.svg" alt="" class="logo sm" />
-          <h2>Robert</h2>
-        </div>
-        <nav id="cats"></nav>
-        <div class="grow"></div>
-        <button id="lock" class="ghost">Lock now</button>
-      </aside>
-      <section class="main">
-        <header>
-          <input
-            id="q"
-            type="search"
-            placeholder="Search title, user, URL, notes…"
-          />
-          <button id="add" class="primary">+ New</button>
-        </header>
-        <div id="list"></div>
-      </section>
-    </main>
-    <dialog id="dlg">
-      <form id="form" method="dialog" autocomplete="off">
-        <h3 id="dtitle">Entry</h3>
-        <label>Title<input id="f_title" required maxlength="100" /></label>
-        <label>Username / email<input id="f_user" maxlength="200" /></label>
-        <label
-          >Password
-          <div class="row">
-            <input id="f_pass" type="password" maxlength="500" required />
-            <button type="button" id="gen" class="ghost">Generate</button
-            ><button type="button" id="eye" class="ghost">Show</button>
-          </div></label
-        >
-        <label>URL<input id="f_url" maxlength="300" /></label>
-        <label
-          >Category (optional)<select id="f_catsel"></select>
-          <input
-            id="f_cat"
-            maxlength="40"
-            placeholder="New category name"
-            hidden
-        /></label>
-        <label
-          >Notes<textarea id="f_notes" rows="3" maxlength="2000"></textarea>
-        </label>
-        <div class="row end">
-          <button type="button" id="del" class="danger" hidden>Delete</button>
-          <div class="grow"></div>
-          <button type="button" id="cancel" class="ghost">Cancel</button
-          ><button class="primary" id="saveBtn">Save</button>
-        </div>
-      </form>
-    </dialog>
-    <script src="/app.js" type="module"></script>
-  </body>
-</html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Robert</title><link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="stylesheet" href="/style.css"></head>
+<body>
+<section id="auth" class="center"><form id="authForm" class="card" autocomplete="off">
+  <img src="/logo.svg" alt="" class="logo"><h1>Robert</h1><p id="authMsg" class="muted"></p>
+  <input id="pw" type="password" placeholder="Master password" autocomplete="current-password" required minlength="12">
+  <input id="pw2" type="password" placeholder="Confirm master password" hidden autocomplete="new-password">
+  <input id="tok" type="password" placeholder="Setup token" hidden autocomplete="off">
+  <button class="primary" id="authBtn">Unlock</button><p id="err" class="err"></p></form></section>
+<main id="app" hidden>
+  <aside><div class="brand"><img src="/logo.svg" alt="" class="logo sm"><h2>Robert</h2></div><nav id="cats"></nav>
+    <div class="grow"></div><button id="lock" class="ghost">Lock now</button></aside>
+  <section class="main"><header><input id="q" type="search" placeholder="Search title, user, URL, notes…">
+    <button id="add" class="primary">+ New</button></header><div id="list"></div></section>
+</main>
+<dialog id="dlg"><form id="form" method="dialog" autocomplete="off"><h3 id="dtitle">Entry</h3>
+  <label>Title<input id="f_title" required maxlength="100"></label>
+  <label>Username / email<input id="f_user" maxlength="200"></label>
+  <label>Password<div class="row"><input id="f_pass" type="password" maxlength="500" required>
+    <button type="button" id="gen" class="ghost">Generate</button><button type="button" id="eye" class="ghost">Show</button></div></label>
+  <label>URL<input id="f_url" maxlength="300"></label>
+  <label>Category (optional)<select id="f_catsel"></select>
+    <input id="f_cat" maxlength="40" placeholder="New category name" hidden></label>
+  <label>Notes<textarea id="f_notes" rows="3" maxlength="2000"></textarea></label>
+  <div class="row end"><button type="button" id="del" class="danger" hidden>Delete</button><div class="grow"></div>
+    <button type="button" id="cancel" class="ghost">Cancel</button><button class="primary" id="saveBtn">Save</button></div></form></dialog>
+<script src="/app.js" type="module"></script></body></html>
