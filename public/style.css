@@ -19,3 +19,5 @@ dialog{width:min(480px,94vw);color:var(--fg)}dialog::backdrop{background:#0006}f
 .row{display:flex;gap:8px;align-items:center}.end{margin-top:16px}.empty{color:var(--mut);text-align:center;padding:40px}
 @media(max-width:700px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);flex-flow:row wrap;position:static;height:auto}nav{display:flex;flex-wrap:wrap}.grow{display:none}}
 .logo{width:48px;height:48px;display:block}.logo.sm{width:28px;height:28px}.brand{display:flex;align-items:center;gap:10px;margin-bottom:8px}.brand h2{margin:0;font-size:15px;color:var(--fg);text-transform:none;letter-spacing:0}
+.vrow{display:grid;gap:2px;margin:12px 0}.vrow .k{color:var(--mut);font-size:13px}.vrow .val{display:flex;justify-content:space-between;align-items:center;gap:10px;word-break:break-word;white-space:pre-wrap}
+button.sm{padding:4px 9px;font-size:13px}.cfwrap{display:grid;gap:8px;margin-top:12px}.cf .cfn{flex:0 0 36%}#cf{display:grid;gap:8px}.cfwrap>button{justify-self:start}

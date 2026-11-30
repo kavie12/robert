@@ -78,25 +78,41 @@ function render() {
     h('button', { class: S.cat === c ? 'on' : '', onclick: () => { S.cat = c; render(); } }, c, h('span', { class: 'muted' }, String(c === 'All' ? E.length : cats[c])))));
   const q = S.q.toLowerCase();
   const rows = E.filter(e => (S.cat === 'All' || (e.category || 'Uncategorized') === S.cat) &&
-    (!q || [e.title, e.username, e.url, e.notes, e.category].some(v => (v || '').toLowerCase().includes(q)))).sort((a, b) => a.title.localeCompare(b.title));
+    (!q || [e.title, e.username, e.notes, e.category, ...(e.fields || []).map(f => f.name)].some(v => (v || '').toLowerCase().includes(q)))).sort((a, b) => a.title.localeCompare(b.title));
   $('#list').replaceChildren(...(rows.length ? rows.map(item) : [h('div', { class: 'empty' }, E.length ? 'No matches.' : 'Your vault is empty. Add your first entry.')]));
 }
+const MASK = '\u2022'.repeat(10);
 function item(e) {
-  const pw = h('span', { class: 'pw' }, '••••••••••••'); let shown = false;
   return h('div', { class: 'item' },
     h('div', {}, h('b', {}, e.title), e.category ? h('span', { class: 'tag' }, e.category) : ''),
-    h('div', { class: 'sub' }, e.username || '—', ' · ', pw),
-    h('div', { class: 'acts' },
-      h('button', { onclick: ev => { shown = !shown; pw.textContent = shown ? e.password : '••••••••••••'; ev.target.textContent = shown ? 'Hide' : 'Show'; } }, 'Show'),
-      h('button', { onclick: ev => { copy(e.password); ev.target.textContent = 'Copied'; setTimeout(() => ev.target.textContent = 'Copy', 1500); } }, 'Copy'),
-      h('button', { onclick: () => edit(e) }, 'Edit')));
+    h('div', { class: 'sub' }, e.username || '\u2014'),
+    h('div', { class: 'acts' }, h('button', { onclick: () => view(e) }, 'Show'), h('button', { onclick: () => edit(e) }, 'Edit')));
 }
+// Read-only modal with all details; secrets are masked until revealed.
+function vrow(label, value, secret) {
+  const val = h('span', {}, secret && value ? MASK : value || '\u2014'); let shown = false;
+  const right = [val];
+  if (secret && value) {
+    right.push(h('span', { class: 'row' },
+      h('button', { type: 'button', class: 'ghost sm', onclick: ev => { shown = !shown; val.textContent = shown ? value : MASK; ev.target.textContent = shown ? 'Hide' : 'Show'; } }, 'Show'),
+      h('button', { type: 'button', class: 'ghost sm', onclick: ev => { copy(value); ev.target.textContent = 'Copied'; setTimeout(() => ev.target.textContent = 'Copy', 1500); } }, 'Copy')));
+  }
+  return h('div', { class: 'vrow' }, h('span', { class: 'k' }, label), h('div', { class: 'val' }, ...right));
+}
+function view(e) {
+  $('#vtitle').textContent = e.title;
+  $('#vbody').replaceChildren(vrow('Username / email', e.username), vrow('Password', e.password, true), vrow('Category', e.category),
+    ...(e.fields || []).map(f => vrow(f.name, f.value, true)), vrow('Notes', e.notes));
+  $('#vedit').onclick = () => { $('#vdlg').close(); edit(e); };
+  $('#vdlg').showModal();
+}
+$('#vclose').onclick = () => $('#vdlg').close();
 $('#q').oninput = ev => { S.q = ev.target.value; render(); };
 $('#add').onclick = () => edit(null);
 function edit(e) {
   editing = e; $('#dtitle').textContent = e ? 'Edit entry' : 'New entry'; $('#del').hidden = !e;
-  [['title', 'title'], ['user', 'username'], ['pass', 'password'], ['url', 'url'], ['notes', 'notes']].forEach(([f, k]) => $('#f_' + f).value = e?.[k] || '');
-  fillCats(e?.category || ''); $('#f_pass').type = 'password'; $('#eye').textContent = 'Show'; $('#dlg').showModal();
+  [['title', 'title'], ['user', 'username'], ['pass', 'password'], ['notes', 'notes']].forEach(([f, k]) => $('#f_' + f).value = e?.[k] || '');
+  fillCats(e?.category || ''); renderFields(e?.fields || []); $('#f_pass').type = 'password'; $('#eye').textContent = 'Show'; $('#dlg').showModal();
 }
 // Category dropdown: existing categories, "None", or create a new one.
 function fillCats(cur) {
@@ -107,16 +123,24 @@ function fillCats(cur) {
   $('#f_cat').value = ''; syncCat();
 }
 const NEWCAT = '__new__';
+// Custom secret fields (e.g. PIN): user names the field and enters the value.
+function fieldRow(f = { name: '', value: '' }) {
+  const v = h('input', { class: 'cfv', type: 'password', placeholder: 'Value', maxlength: '500', value: f.value });
+  const row = h('div', { class: 'row cf' }, h('input', { class: 'cfn', placeholder: 'Field name (e.g. PIN)', maxlength: '40', value: f.name }), v,
+    h('button', { type: 'button', class: 'ghost sm', onclick: ev => { v.type = v.type === 'password' ? 'text' : 'password'; ev.target.textContent = v.type === 'password' ? 'Show' : 'Hide'; } }, 'Show'),
+    h('button', { type: 'button', class: 'ghost sm', 'aria-label': 'Remove field', onclick: () => row.remove() }, '\u2715'));
+  return row;
+}
+const renderFields = arr => $('#cf').replaceChildren(...arr.map(fieldRow));
+$('#addcf').onclick = () => { const r = fieldRow(); $('#cf').append(r); r.querySelector('.cfn').focus(); };
 const syncCat = () => { $('#f_cat').hidden = $('#f_catsel').value !== NEWCAT; };
 $('#f_catsel').onchange = () => { syncCat(); if (!$('#f_cat').hidden) $('#f_cat').focus(); };
 $('#eye').onclick = () => { const p = $('#f_pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
 $('#cancel').onclick = () => $('#dlg').close();
-$('#gen').onclick = () => { const cs = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_=+', lim = 256 - 256 % cs.length; let o = '';
-  while (o.length < 24) for (const x of crypto.getRandomValues(new Uint8Array(32))) if (x < lim && o.length < 24) o += cs[x % cs.length];
-  $('#f_pass').value = o; $('#f_pass').type = 'text'; $('#eye').textContent = 'Hide'; };
 $('#form').addEventListener('submit', async ev => {
   ev.preventDefault(); const v = f => $('#f_' + f).value.trim();
-  const rec = { id: editing?.id || crypto.randomUUID(), title: v('title'), username: v('user'), password: $('#f_pass').value, url: v('url'), category: $('#f_catsel').value === NEWCAT ? v('cat') : $('#f_catsel').value, notes: $('#f_notes').value, updated: Date.now() };
+  const rec = { id: editing?.id || crypto.randomUUID(), title: v('title'), username: v('user'), password: $('#f_pass').value, fields: [...$('#cf').children].map(r => ({ name: r.querySelector('.cfn').value.trim(), value: r.querySelector('.cfv').value })).filter(f => f.name || f.value).map(f => ({ ...f, name: f.name || 'Custom' })),
+    category: $('#f_catsel').value === NEWCAT ? v('cat') : $('#f_catsel').value, notes: $('#f_notes').value, updated: Date.now() };
   const prev = structuredClone(S.vault);
   editing ? Object.assign(editing, rec) : S.vault.entries.push(rec);
   if (!(await save()) && S) S.vault = prev; $('#dlg').close(); if (S) render();

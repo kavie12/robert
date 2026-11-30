@@ -18,12 +18,14 @@
 <dialog id="dlg"><form id="form" method="dialog" autocomplete="off"><h3 id="dtitle">Entry</h3>
   <label>Title<input id="f_title" required maxlength="100"></label>
   <label>Username / email<input id="f_user" maxlength="200"></label>
-  <label>Password<div class="row"><input id="f_pass" type="password" maxlength="500" required>
-    <button type="button" id="gen" class="ghost">Generate</button><button type="button" id="eye" class="ghost">Show</button></div></label>
-  <label>URL<input id="f_url" maxlength="300"></label>
-  <label>Category (optional)<select id="f_catsel"></select>
+  <label>Password (optional)<div class="row"><input id="f_pass" type="password" maxlength="500">
+    <button type="button" id="eye" class="ghost">Show</button></div></label>
+    <label>Category (optional)<select id="f_catsel"></select>
     <input id="f_cat" maxlength="40" placeholder="New category name" hidden></label>
+  <div class="cfwrap"><span class="muted">Custom secret fields</span><div id="cf"></div><button type="button" id="addcf" class="ghost">+ Add custom field</button></div>
   <label>Notes<textarea id="f_notes" rows="3" maxlength="2000"></textarea></label>
   <div class="row end"><button type="button" id="del" class="danger" hidden>Delete</button><div class="grow"></div>
     <button type="button" id="cancel" class="ghost">Cancel</button><button class="primary" id="saveBtn">Save</button></div></form></dialog>
+<dialog id="vdlg"><h3 id="vtitle"></h3><div id="vbody"></div>
+  <div class="row end"><button id="vedit" class="ghost">Edit</button><div class="grow"></div><button id="vclose" class="primary">Close</button></div></dialog>
 <script src="/app.js" type="module"></script></body></html>
