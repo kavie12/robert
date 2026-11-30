@@ -8,7 +8,7 @@ A minimal, single-user, zero-knowledge password manager that runs on Cloudflare 
 - Store, search (title, username, notes, category, custom field names) and categorize entries
 - Optional category in the entry form: pick an existing one, create a new one, or leave it empty
 - Every password is **masked by default**; reveal/copy are explicit actions (clipboard auto-clears after 20 s)
-- Clean, minimal light theme
+- Light and dark themes with a switch (remembered in your browser)
 - Custom secret fields (e.g. PIN), named by you and masked until revealed
 - Auto-lock after 5 minutes of inactivity
 

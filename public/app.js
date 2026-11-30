@@ -65,6 +65,8 @@ function lock() { S = null; editing = null; clearTimeout(idle); $('#dlg').open &
 function touch() { clearTimeout(idle); if (S) idle = setTimeout(lock, IDLE_MS); }
 ['click', 'keydown', 'mousemove', 'touchstart'].forEach(ev => addEventListener(ev, touch, { passive: true }));
 $('#lock').onclick = lock;
+const sw = $('#themeSw'); sw.checked = document.documentElement.dataset.theme === 'dark';
+sw.onchange = () => { const t = sw.checked ? 'dark' : 'light'; document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch {} };
 
 async function save() {
   const r = await api('/api/vault', { method: 'PUT', body: JSON.stringify({ rev: S.rev, blob: await seal(S.key, S.vault) }) });
@@ -87,12 +89,12 @@ function render() {
 }
 const MASK = '\u2022'.repeat(10);
 function item(e, i) {
-  const card = setHue(h('div', { class: 'item', onclick: () => view(e) }), e.title);
+  const card = setHue(h('div', { class: 'item', role: 'button', tabindex: '0', 'aria-label': 'Open ' + e.title, onclick: () => view(e),
+    onkeydown: ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); view(e); } } }), e.title);
   card.style.setProperty('--i', Math.min(i, 12));
   card.append(h('div', { class: 'avatar' }, (e.title || '?').trim().charAt(0).toUpperCase()),
     h('div', {}, h('b', {}, e.title), e.category ? setHue(h('span', { class: 'tag' }, e.category), e.category) : ''),
-    h('div', { class: 'sub' }, e.username || '\u2014'),
-    h('div', { class: 'acts' }, h('button', { onclick: ev => { ev.stopPropagation(); view(e); } }, 'Show'), h('button', { class: 'ghost', onclick: ev => { ev.stopPropagation(); edit(e); } }, 'Edit')));
+    h('div', { class: 'sub' }, e.username || '\u2014'), h('span', { class: 'chev', 'aria-hidden': 'true' }, '\u203a'));
   return card;
 }
 // Read-only modal with all details; secrets are masked until revealed.
