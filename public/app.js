@@ -110,8 +110,10 @@ function vrow(label, value, secret) {
 }
 function view(e) {
   $('#vtitle').textContent = e.title;
-  $('#vbody').replaceChildren(vrow('Username / email', e.username), vrow('Password', e.password, true), vrow('Category', e.category),
-    ...(e.fields || []).map(f => vrow(f.name, f.value, true)), vrow('Notes', e.notes));
+  // Order: username, password, custom fields, category, notes. Empty fields are skipped.
+  const rows = [['Username / email', e.username], ['Password', e.password, true], ...(e.fields || []).map(f => [f.name, f.value, true]), ['Category', e.category], ['Notes', e.notes]]
+    .filter(([, v]) => v && String(v).trim()).map(([l, v, sec]) => vrow(l, v, sec));
+  $('#vbody').replaceChildren(...(rows.length ? rows : [h('p', { class: 'muted' }, 'No additional details saved.')]));
   $('#vedit').onclick = () => { $('#vdlg').close(); edit(e); };
   $('#vdlg').showModal();
 }
