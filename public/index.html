@@ -3,26 +3,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
 <title>Robert</title><link rel="icon" type="image/svg+xml" href="/logo.svg"><link rel="stylesheet" href="/style.css"></head>
 <body>
-<section id="auth" class="center"><form id="authForm" class="card" autocomplete="off">
+<section id="auth" class="center"><form id="authForm" class="card auth" autocomplete="off">
   <img src="/logo.svg" alt="" class="logo"><h1>Robert</h1><p id="authMsg" class="muted"></p>
   <input id="pw" type="password" placeholder="Master password" autocomplete="current-password" required minlength="12">
   <input id="pw2" type="password" placeholder="Confirm master password" hidden autocomplete="new-password">
   <input id="tok" type="password" placeholder="Setup token" hidden autocomplete="off">
   <button class="primary" id="authBtn">Unlock</button><p id="err" class="err"></p></form></section>
 <main id="app" hidden>
-  <aside><div class="brand"><img src="/logo.svg" alt="" class="logo sm"><h2>Robert</h2></div><nav id="cats"></nav>
-    <div class="grow"></div><button id="lock" class="ghost">Lock now</button></aside>
-  <section class="main"><header><input id="q" type="search" placeholder="Search title, user, URL, notes…">
-    <button id="add" class="primary">+ New</button></header><div id="list"></div></section>
+  <aside><div class="brand"><img src="/logo.svg" alt="" class="logo sm"><h2>Robert</h2></div><p class="eyebrow">Categories</p><nav id="cats"></nav>
+    <div class="grow"></div><button id="lock" class="sidebtn">🔒 Lock now</button></aside>
+  <section class="main"><header>
+    <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="q" type="search" placeholder="Search title, username, notes, category…"></div>
+    <button id="add" class="primary"><span class="plus">+</span> New entry</button></header><div id="list"></div></section>
 </main>
 <dialog id="dlg"><form id="form" method="dialog" autocomplete="off"><h3 id="dtitle">Entry</h3>
   <label>Title<input id="f_title" required maxlength="100"></label>
   <label>Username / email<input id="f_user" maxlength="200"></label>
   <label>Password (optional)<div class="row"><input id="f_pass" type="password" maxlength="500">
     <button type="button" id="eye" class="ghost">Show</button></div></label>
-    <label>Category (optional)<select id="f_catsel"></select>
+  <div class="cfwrap"><span class="lbl">Custom secret fields</span><div id="cf"></div><button type="button" id="addcf" class="ghost">+ Add custom field</button></div>
+  <label>Category (optional)<select id="f_catsel"></select>
     <input id="f_cat" maxlength="40" placeholder="New category name" hidden></label>
-  <div class="cfwrap"><span class="muted">Custom secret fields</span><div id="cf"></div><button type="button" id="addcf" class="ghost">+ Add custom field</button></div>
   <label>Notes<textarea id="f_notes" rows="3" maxlength="2000"></textarea></label>
   <div class="row end"><button type="button" id="del" class="danger" hidden>Delete</button><div class="grow"></div>
     <button type="button" id="cancel" class="ghost">Cancel</button><button class="primary" id="saveBtn">Save</button></div></form></dialog>

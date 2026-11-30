@@ -8,6 +8,9 @@ const b64 = u => { let s = ''; for (const x of u) s += String.fromCharCode(x); r
 const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const hex = u => [...u].map(x => x.toString(16).padStart(2, '0')).join('');
 const ITER = 600000, IDLE_MS = 5 * 60e3, CLIP_MS = 20e3;
+const hue = str => { let x = 0; for (const c of str || '') x = (x * 31 + c.charCodeAt(0)) % 360; return x; };
+const setHue = (el, str) => { el.style.setProperty('--h', hue(str)); return el; };
+function toast(msg) { const t = h('div', { class: 'toast', role: 'status' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2300); }
 let S = null, idle, editing = null, meta = null;
 
 async function derive(pw, salt, iter) {
@@ -75,18 +78,22 @@ function render() {
   const E = S.vault.entries, cats = {};
   E.forEach(e => { const c = e.category || 'Uncategorized'; cats[c] = (cats[c] || 0) + 1; });
   const nav = $('#cats'); nav.replaceChildren(...['All', ...Object.keys(cats).sort()].map(c =>
-    h('button', { class: S.cat === c ? 'on' : '', onclick: () => { S.cat = c; render(); } }, c, h('span', { class: 'muted' }, String(c === 'All' ? E.length : cats[c])))));
+    h('button', { class: S.cat === c ? 'on' : '', onclick: () => { S.cat = c; render(); } },
+      setHue(h('span', { class: 'dot' }), c), h('span', { class: 'name' }, c), h('span', { class: 'count' }, String(c === 'All' ? E.length : cats[c])))));
   const q = S.q.toLowerCase();
   const rows = E.filter(e => (S.cat === 'All' || (e.category || 'Uncategorized') === S.cat) &&
     (!q || [e.title, e.username, e.notes, e.category, ...(e.fields || []).map(f => f.name)].some(v => (v || '').toLowerCase().includes(q)))).sort((a, b) => a.title.localeCompare(b.title));
-  $('#list').replaceChildren(...(rows.length ? rows.map(item) : [h('div', { class: 'empty' }, E.length ? 'No matches.' : 'Your vault is empty. Add your first entry.')]));
+  $('#list').replaceChildren(...(rows.length ? rows.map(item) : [h('div', { class: 'empty' }, h('span', { class: 'big' }, E.length ? '🔍' : '🗝️'), E.length ? 'No matches found.' : 'Your vault is empty. Add your first entry.')]));
 }
 const MASK = '\u2022'.repeat(10);
-function item(e) {
-  return h('div', { class: 'item' },
-    h('div', {}, h('b', {}, e.title), e.category ? h('span', { class: 'tag' }, e.category) : ''),
+function item(e, i) {
+  const card = setHue(h('div', { class: 'item', onclick: () => view(e) }), e.title);
+  card.style.setProperty('--i', Math.min(i, 12));
+  card.append(h('div', { class: 'avatar' }, (e.title || '?').trim().charAt(0).toUpperCase()),
+    h('div', {}, h('b', {}, e.title), e.category ? setHue(h('span', { class: 'tag' }, e.category), e.category) : ''),
     h('div', { class: 'sub' }, e.username || '\u2014'),
-    h('div', { class: 'acts' }, h('button', { onclick: () => view(e) }, 'Show'), h('button', { onclick: () => edit(e) }, 'Edit')));
+    h('div', { class: 'acts' }, h('button', { onclick: ev => { ev.stopPropagation(); view(e); } }, 'Show'), h('button', { class: 'ghost', onclick: ev => { ev.stopPropagation(); edit(e); } }, 'Edit')));
+  return card;
 }
 // Read-only modal with all details; secrets are masked until revealed.
 function vrow(label, value, secret) {
@@ -95,7 +102,7 @@ function vrow(label, value, secret) {
   if (secret && value) {
     right.push(h('span', { class: 'row' },
       h('button', { type: 'button', class: 'ghost sm', onclick: ev => { shown = !shown; val.textContent = shown ? value : MASK; ev.target.textContent = shown ? 'Hide' : 'Show'; } }, 'Show'),
-      h('button', { type: 'button', class: 'ghost sm', onclick: ev => { copy(value); ev.target.textContent = 'Copied'; setTimeout(() => ev.target.textContent = 'Copy', 1500); } }, 'Copy')));
+      h('button', { type: 'button', class: 'ghost sm', onclick: ev => { copy(value); toast('Copied \u2014 clipboard clears in 20s'); ev.target.textContent = 'Copied'; setTimeout(() => ev.target.textContent = 'Copy', 1500); } }, 'Copy')));
   }
   return h('div', { class: 'vrow' }, h('span', { class: 'k' }, label), h('div', { class: 'val' }, ...right));
 }
@@ -143,8 +150,8 @@ $('#form').addEventListener('submit', async ev => {
     category: $('#f_catsel').value === NEWCAT ? v('cat') : $('#f_catsel').value, notes: $('#f_notes').value, updated: Date.now() };
   const prev = structuredClone(S.vault);
   editing ? Object.assign(editing, rec) : S.vault.entries.push(rec);
-  if (!(await save()) && S) S.vault = prev; $('#dlg').close(); if (S) render();
+  const ok = await save(); if (!ok && S) S.vault = prev; if (ok) toast('Saved \u2713'); $('#dlg').close(); if (S) render();
 });
 $('#del').onclick = async () => { if (!confirm('Delete this entry permanently?')) return; const prev = structuredClone(S.vault);
-  S.vault.entries = S.vault.entries.filter(e => e.id !== editing.id); if (!(await save()) && S) S.vault = prev; $('#dlg').close(); if (S) render(); };
+  S.vault.entries = S.vault.entries.filter(e => e.id !== editing.id); const ok = await save(); if (!ok && S) S.vault = prev; if (ok) toast('Entry deleted'); $('#dlg').close(); if (S) render(); };
 boot();
