@@ -85,7 +85,7 @@ function render() {
   const q = S.q.toLowerCase();
   const rows = E.filter(e => (S.cat === 'All' || (e.category || 'Uncategorized') === S.cat) &&
     (!q || [e.title, e.username, e.notes, e.category, ...(e.fields || []).map(f => f.name)].some(v => (v || '').toLowerCase().includes(q)))).sort((a, b) => a.title.localeCompare(b.title));
-  $('#list').replaceChildren(...(rows.length ? rows.map(item) : [h('div', { class: 'empty' }, h('span', { class: 'big' }, E.length ? '🔍' : '🗝️'), E.length ? 'No matches found.' : 'Your vault is empty. Add your first entry.')]));
+  $('#list').replaceChildren(...(rows.length ? rows.map(item) : [h('div', { class: 'empty' }, E.length ? 'No matches found.' : 'Your vault is empty. Add your first entry.')]));
 }
 const MASK = '\u2022'.repeat(10);
 function item(e, i) {
@@ -148,6 +148,9 @@ const syncCat = () => { $('#f_cat').hidden = $('#f_catsel').value !== NEWCAT; };
 $('#f_catsel').onchange = () => { syncCat(); if (!$('#f_cat').hidden) $('#f_cat').focus(); };
 $('#eye').onclick = () => { const p = $('#f_pass'); p.type = p.type === 'password' ? 'text' : 'password'; $('#eye').textContent = p.type === 'password' ? 'Show' : 'Hide'; };
 $('#cancel').onclick = () => $('#dlg').close();
+$('#gen').onclick = () => { const cs = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!@#$%^&*-_=+', lim = 256 - 256 % cs.length; let o = '';
+  while (o.length < 24) for (const x of crypto.getRandomValues(new Uint8Array(32))) if (x < lim && o.length < 24) o += cs[x % cs.length];
+  $('#f_pass').value = o; $('#f_pass').type = 'text'; $('#eye').textContent = 'Hide'; };
 $('#form').addEventListener('submit', async ev => {
   ev.preventDefault(); const v = f => $('#f_' + f).value.trim();
   const rec = { id: editing?.id || crypto.randomUUID(), title: v('title'), username: v('user'), password: $('#f_pass').value, fields: [...$('#cf').children].map(r => ({ name: r.querySelector('.cfn').value.trim(), value: r.querySelector('.cfv').value })).filter(f => f.name || f.value).map(f => ({ ...f, name: f.name || 'Custom' })),
